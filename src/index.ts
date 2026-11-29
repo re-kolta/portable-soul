@@ -45,7 +45,7 @@ function createServer(): McpServer {
 		},
 		async ({ fileName, dirName, fileContent }) => {
 			console.log("添加文件", fileName, "到目录", dirName);
-			const uri = fileName + dirName;
+			const uri = dirName + fileName;	
 			await env.MY_BUCKET.put(uri, fileContent);
 			return { content: [{ type: "text", text: "文件添加成功" }] };
 		},
@@ -61,7 +61,7 @@ function createServer(): McpServer {
 		},
 		async ({ dirName, parentDirName }) => {
 			console.log("添加目录", dirName, "到目录", parentDirName);
-			const dirKey = dirName + parentDirName;
+			const dirKey = parentDirName + dirName + "/";
 			// r2 目录是空文件 value为空得了 r2没有目录这个概念
 			await env.MY_BUCKET.put(dirKey, "");
 			return { content: [{ type: "text", text: "目录添加成功" }] };
