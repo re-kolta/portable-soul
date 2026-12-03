@@ -99,6 +99,40 @@ function createServer(): McpServer {
 			return { content: [{ type: "text", text: "文件修改成功" }] };
 		},
 	);
+	server.registerTool(
+		"showDir",
+		{
+			description: "列出指定目录直属的文件名（files）和子目录名（directories）",
+			inputSchema: z.object({ uri: z.string().describe("目录路径，例如 / 或 /xxx/") }),
+		},
+		async ({ uri }) => {
+			const prefix = uri && !uri.endsWith("/") ? uri + "/" : uri;
+			const files: string[] = [];
+			const directories = new Set<string>();
+			let cursor: string | undefined;
+
+			do {
+				const page = await env.MY_BUCKET.list({ prefix, delimiter: "/", cursor });
+				for (const { key } of page.objects) {
+					const name = key.slice(prefix.length);
+					if (!name) continue; // 当前目录自身的占位对象
+					if (name.endsWith("/")) {
+						directories.add(name.slice(0, -1));
+					} else {
+						files.push(name);
+					}
+				}
+				for (const childPrefix of page.delimitedPrefixes) {
+					const name = childPrefix.slice(prefix.length).replace(/\/$/, "");
+					if (name) directories.add(name);
+				}
+				cursor = page.truncated ? page.cursor : undefined;
+			} while (cursor);
+
+			const listing = { files, directories: [...directories] };
+			return { content: [{ type: "text", text: JSON.stringify(listing) }] };
+		},
+	);
 
 	return server;
 }
